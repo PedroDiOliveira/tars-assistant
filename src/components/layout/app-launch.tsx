@@ -16,74 +16,31 @@ type Phase = "playing" | "leaving" | "ready";
 export function AppLaunch({ children }: { children: ReactNode }) {
   const storeReady = useLaunchReady();
   const isReady = useEffectEvent(() => storeReady);
-  const [launch, setLaunch] = useState<{ phase: Phase; sequence: number }>({
-    phase: "playing",
-    sequence: 0,
-  });
+  const [phase, setPhase] = useState<Phase>("playing");
 
+  // Only a real page load plays the intro. Coming back to the app (installed or not) keeps
+  // the page alive in memory, so it reappears exactly as it was left, with no splash.
   useEffect(() => {
     document.documentElement.setAttribute("data-app-ready", "");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const standalone = () =>
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
+    const started = performance.now();
     let timer: ReturnType<typeof setTimeout>;
-    let sequence = 0;
-    let wasHidden = document.visibilityState === "hidden";
 
-    function begin(replay = false) {
-      clearTimeout(timer);
-      if (replay) {
-        sequence += 1;
-        setLaunch({ phase: "playing", sequence });
+    function reveal() {
+      // Wait for local data, but never let a storage failure trap the user here.
+      if (!isReady() && performance.now() - started < MAX_WAIT_MS) {
+        timer = setTimeout(reveal, 100);
+        return;
       }
-      const started = performance.now();
-      const currentSequence = sequence;
-
-      function reveal() {
-        // Wait for local data, but never let a storage failure trap the user here.
-        if (!isReady() && performance.now() - started < MAX_WAIT_MS) {
-          timer = setTimeout(reveal, 100);
-          return;
-        }
-        setLaunch({ phase: "leaving", sequence: currentSequence });
-        timer = setTimeout(() => {
-          setLaunch({ phase: "ready", sequence: currentSequence });
-        }, motion.matches ? 120 : EXIT_MS);
-      }
-
-      timer = setTimeout(reveal, motion.matches ? 180 : INTRO_MS);
+      setPhase("leaving");
+      timer = setTimeout(() => setPhase("ready"), motion.matches ? 120 : EXIT_MS);
     }
 
-    function onVisibilityChange() {
-      if (document.visibilityState === "hidden") {
-        wasHidden = true;
-      } else if (wasHidden) {
-        wasHidden = false;
-        // Returning to an installed app is a new opening; changing browser tabs isn't.
-        if (standalone()) begin(true);
-      }
-    }
-
-    function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted && standalone()) {
-        wasHidden = false;
-        begin(true);
-      }
-    }
-
-    begin();
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pageshow", onPageShow);
-    };
+    timer = setTimeout(reveal, motion.matches ? 180 : INTRO_MS);
+    return () => clearTimeout(timer);
   }, []);
 
-  const active = launch.phase !== "ready";
+  const active = phase !== "ready";
   useEffect(() => {
     if (!active) return;
     const previous = document.documentElement.style.overflow;
@@ -94,12 +51,12 @@ export function AppLaunch({ children }: { children: ReactNode }) {
   }, [active]);
 
   return (
-    <div className="app-launch" data-launch-phase={launch.phase}>
+    <div className="app-launch" data-launch-phase={phase}>
       <div className="app-content" inert={active} aria-hidden={active || undefined}>
         {children}
       </div>
       {active && (
-        <div key={launch.sequence} className="launch-screen" role="status" aria-label={`Abrindo ${APP_NAME}`}>
+        <div className="launch-screen" role="status" aria-label={`Abrindo ${APP_NAME}`}>
           <div className="launch-atmosphere" aria-hidden="true" />
           <div className="launch-artwork" aria-hidden="true">
             <div className="launch-halo" />

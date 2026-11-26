@@ -101,21 +101,14 @@ try {
   await ready(app);
   await app.getByRole("textbox", { name: "E-mail" }).fill("test@tars.example");
   await resume(app);
-  await playing(app);
-  // Reopen again during the intro: old timers must not dismiss the new animation.
-  await app.waitForTimeout(600);
-  await resume(app);
-  await playing(app);
-  await app.waitForTimeout(1600);
-  assert.equal(await app.locator(".app-launch").getAttribute("data-launch-phase"), "playing");
-  await ready(app);
+  assert.equal(await app.locator(".launch-screen").count(), 0);
+  assert.equal(await app.locator(".app-launch").getAttribute("data-launch-phase"), "ready");
   assert.equal(await app.getByRole("textbox", { name: "E-mail" }).inputValue(), "test@tars.example");
-  pass("Installed resume replays, cancels stale timers and preserves form state");
+  pass("Returning to the installed app skips the intro and preserves form state");
 
   await app.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
-  await playing(app);
-  await ready(app);
-  pass("Restoring a cached installed page replays the intro");
+  assert.equal(await app.locator(".launch-screen").count(), 0);
+  pass("Restoring a cached installed page skips the intro");
   await installed.close();
 
   const reduced = await browser.newContext({ ...options, reducedMotion: "reduce" });

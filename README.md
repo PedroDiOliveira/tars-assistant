@@ -192,7 +192,7 @@ The logo is four identical vertical blades, offset from one another: the segment
 - Touch targets are at least 44 px; the shadcn/ui defaults were adjusted upward for that.
 - Safe-area insets, no horizontal scroll at 375 px, and installable to the iOS home screen via a web manifest.
 - If the JavaScript never boots, an inline script explains why instead of leaving a skeleton spinning forever.
-- A 3.65-second branded launch animates the four logo blades, then fades into the loaded app. It runs on each full load and each return to the installed app, without replaying on internal navigation or resetting forms/timers. Reduced motion uses a brief static reveal. Thirteen portrait iPhone startup images match the logo and background before JavaScript starts; the native handoff still needs verification on a physical iPhone.
+- A 3.65-second branded launch animates the four logo blades, then fades into the loaded app. It runs only on a full page load: coming back to the app (installed or in a browser tab) and internal navigation never replay it, and forms/timers are left as they were. Reduced motion uses a brief static reveal. Thirteen portrait iPhone startup images match the logo and background before JavaScript starts; the native handoff still needs verification on a physical iPhone.
 
 ---
 
@@ -224,7 +224,7 @@ npm run test:e2e        # demo-mode flows (needs `npm run dev` running)
 npm run test:e2e:running # running flows in demo mode (same server)
 npm run test:e2e:profile # display-name editing in demo mode (same server)
 npm run test:e2e:live   # live-mode flows (builds and starts everything itself)
-npm run test:splash     # launch, installed resume, accessibility and recovery flows
+npm run test:splash     # launch, resume without splash, accessibility and recovery flows
 npm run lint            # ESLint
 npm run build           # production build
 ```
